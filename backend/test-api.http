@@ -1,0 +1,243 @@
+### API Testing File for Sskool Multi-Tenant SaaS
+### Use REST Client extension in VS Code or copy to Postman
+
+@baseUrl = http://localhost:3000/api/v1
+@token = YOUR_TOKEN_HERE
+
+### 1. Register a new school (creates tenant schema + admin user)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "schoolName": "Sunrise Academy",
+  "name": "John Admin",
+  "email": "admin@sunrise.com",
+  "password": "password123",
+  "role": "ADMIN"
+}
+
+### 2. Login (get JWT token)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@sunrise.com",
+  "password": "password123"
+}
+
+### 3. Get all students (requires authentication)
+GET {{baseUrl}}/students
+Authorization: Bearer {{token}}
+
+### 4. Create a student
+POST {{baseUrl}}/students
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Alice Johnson",
+  "email": "alice@example.com",
+  "phone": "+1234567890",
+  "dateOfBirth": "2010-05-15",
+  "grade": "10",
+  "section": "A"
+}
+
+### 5. Get student by ID
+GET {{baseUrl}}/students/1
+Authorization: Bearer {{token}}
+
+### 6. Update student
+PUT {{baseUrl}}/students/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Alice Johnson Updated",
+  "grade": "11"
+}
+
+### 7. Delete student (soft delete)
+DELETE {{baseUrl}}/students/1
+Authorization: Bearer {{token}}
+
+### 8. Get all teachers (with filters and pagination)
+GET {{baseUrl}}/teachers?page=1&limit=10&sortBy=name&sortOrder=asc
+Authorization: Bearer {{token}}
+
+### 9. Get teachers with search filter
+GET {{baseUrl}}/teachers?search=Smith&isActive=true
+Authorization: Bearer {{token}}
+
+### 10. Get teachers by subject
+GET {{baseUrl}}/teachers/subject/Mathematics
+Authorization: Bearer {{token}}
+
+### 11. Get teacher statistics
+GET {{baseUrl}}/teachers/statistics
+Authorization: Bearer {{token}}
+
+### 12. Create a teacher
+POST {{baseUrl}}/teachers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "teacherId": "T001",
+  "name": "Dr. John Smith",
+  "email": "john.smith@sunrise.com",
+  "phone": "+1234567891",
+  "subject": "Mathematics",
+  "qualification": "PhD in Mathematics",
+  "experience": 15,
+  "isActive": true
+}
+
+### 13. Create another teacher with reporting hierarchy
+POST {{baseUrl}}/teachers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "teacherId": "T002",
+  "name": "Ms. Jane Doe",
+  "email": "jane.doe@sunrise.com",
+  "phone": "+1234567892",
+  "subject": "Physics",
+  "qualification": "M.Sc Physics",
+  "experience": 8,
+  "reportingTeacherId": "T001",
+  "isActive": true
+}
+
+### 14. Bulk create teachers
+POST {{baseUrl}}/teachers/bulk
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "teachers": [
+    {
+      "teacherId": "T003",
+      "name": "Mr. Robert Brown",
+      "email": "robert.brown@sunrise.com",
+      "subject": "Chemistry",
+      "qualification": "M.Sc Chemistry",
+      "experience": 10
+    },
+    {
+      "teacherId": "T004",
+      "name": "Ms. Emily White",
+      "email": "emily.white@sunrise.com",
+      "subject": "Biology",
+      "qualification": "M.Sc Biology",
+      "experience": 7
+    }
+  ]
+}
+
+### 15. Get teacher by ID
+GET {{baseUrl}}/teachers/T001
+Authorization: Bearer {{token}}
+
+### 16. Get subordinates of a teacher
+GET {{baseUrl}}/teachers/T001/subordinates
+Authorization: Bearer {{token}}
+
+### 17. Update teacher
+PUT {{baseUrl}}/teachers/T001
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Dr. John Smith (Updated)",
+  "experience": 16,
+  "qualification": "PhD in Applied Mathematics"
+}
+
+### 18. Activate a teacher
+PATCH {{baseUrl}}/teachers/T001/activate
+Authorization: Bearer {{token}}
+
+### 19. Deactivate a teacher (soft delete)
+DELETE {{baseUrl}}/teachers/T001
+Authorization: Bearer {{token}}
+
+### 20. Bulk deactivate teachers
+POST {{baseUrl}}/teachers/bulk/deactivate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "teacherIds": ["T003", "T004"]
+}
+
+
+### ========================================
+### STUDENT-TEACHER MAPPING ENDPOINTS
+### ========================================
+
+### 21. Create a student-teacher mapping
+POST {{baseUrl}}/student-teacher-mapping
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "studentRollNumber": "10A-001",
+  "teacherId": "T001",
+  "subject": "Mathematics",
+  "remarks": "Extra tutoring sessions"
+}
+
+### 22. Assign one teacher to multiple students
+POST {{baseUrl}}/student-teacher-mapping/assign-teacher-to-students
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "teacherId": "T001",
+  "studentRollNumbers": ["10A-001", "10A-002", "10A-003"],
+  "subject": "Mathematics",
+  "remarks": "Math class students"
+}
+
+### 23. Assign one student to multiple teachers
+POST {{baseUrl}}/student-teacher-mapping/assign-student-to-teachers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "studentRollNumber": "10A-001",
+  "teacherIds": ["T001", "T002", "T003"],
+  "remarks": "Multiple subject teachers"
+}
+
+### 24. Get all teachers for a student
+GET {{baseUrl}}/student-teacher-mapping/student/10A-001
+Authorization: Bearer {{token}}
+
+### 25. Get all students for a teacher
+GET {{baseUrl}}/student-teacher-mapping/teacher/T001
+Authorization: Bearer {{token}}
+
+### 26. Get mapping by ID
+GET {{baseUrl}}/student-teacher-mapping/1
+Authorization: Bearer {{token}}
+
+### 27. Update a mapping
+PUT {{baseUrl}}/student-teacher-mapping/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "subject": "Advanced Mathematics",
+  "remarks": "Updated to advanced level"
+}
+
+### 28. Delete a mapping by ID
+DELETE {{baseUrl}}/student-teacher-mapping/1
+Authorization: Bearer {{token}}
+
+### 29. Remove all mappings between a student and teacher
+DELETE {{baseUrl}}/student-teacher-mapping/student/10A-001/teacher/T001
+Authorization: Bearer {{token}}

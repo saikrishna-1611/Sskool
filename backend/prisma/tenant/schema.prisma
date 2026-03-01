@@ -1,0 +1,153 @@
+// ─────────────────────────────────────────────────────────
+// TENANT SCHEMA  (PostgreSQL schema: "school_N")
+// This schema is instantiated once per school.
+// No schoolId columns needed — the schema itself IS the boundary.
+// ─────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/client-tenant"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("TENANT_DATABASE_URL")  // Set dynamically at runtime
+}
+
+// ── Students ──────────────────────────────────────────────
+model Student {
+  rollNumber        String    @id // Primary key - unique student identifier
+  name              String
+  email             String?
+  phone             String?
+  age               Int?
+  dateOfBirth       DateTime?
+  registrationNumber String   @unique
+  classId           String?   // Foreign key to Class
+  parentId          Int?
+  photoUrl          String?
+  feeId             Int?
+  address           String?
+  bloodGroup        String?
+  gender            String?
+  isActive          Boolean   @default(true)
+  joinedAt          DateTime  @default(now())
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  class             Class?    @relation(fields: [classId], references: [classId])
+  classMapping      StudentClassMapping?
+  teacherMappings   StudentTeacherMapping[]
+
+  @@index([classId])
+  @@index([parentId])
+  @@index([registrationNumber])
+  @@map("students")
+}
+
+// ── Teachers ──────────────────────────────────────────────
+model Teacher {
+  teacherId         String    @id // Primary key - e.g., "T001", "T002"
+  name              String
+  email             String?   @unique
+  phone             String?
+  experience        Int?      // Years of experience
+  subject           String?   // Primary subject
+  qualification     String?   // e.g., "M.Sc Physics", "B.Ed"
+  reportingTeacherId String?  // Reporting teacher ID
+  isActive          Boolean   @default(true)
+  joinedAt          DateTime  @default(now())
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  reportingTeacher  Teacher?  @relation("TeacherReporting", fields: [reportingTeacherId], references: [teacherId], onDelete: SetNull)
+  subordinates      Teacher[] @relation("TeacherReporting")
+  
+  classesHandling   TeacherClassMapping[]
+  studentsHandling  StudentTeacherMapping[]
+
+  @@index([reportingTeacherId])
+  @@map("teachers")
+}
+
+// ── Classes ──────────────────────────────────────────────
+model Class {
+  classId           String    @id // Primary key - e.g., "10A", "12B"
+  className         String    // e.g., "Class 10 Section A"
+  grade             Int       // e.g., 10, 11, 12
+  section           String    // e.g., "A", "B", "C"
+  classTeacherId    String?   // Teacher assigned as class teacher
+  classLeaderRollNo String?   // Student roll number who is class leader
+  roomNumber        String?   // e.g., "101", "2nd Floor Room 5"
+  capacity          Int?      // Maximum students allowed
+  academicYear      String    // e.g., "2024-2025"
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  students          Student[]
+  classMappings     StudentClassMapping[]
+  teacherMappings   TeacherClassMapping[]
+
+  @@unique([grade, section, academicYear])
+  @@index([grade])
+  @@index([academicYear])
+  @@map("classes")
+}
+
+// ── Student Class Mapping ──────────────────────────────────
+model StudentClassMapping {
+  id                Int       @id @default(autoincrement())
+  studentRollNumber String    @unique
+  classId           String
+  enrolledAt        DateTime  @default(now())
+  status            String    @default("active") // active, transferred, dropped
+  remarks           String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  student           Student   @relation(fields: [studentRollNumber], references: [rollNumber], onDelete: Cascade)
+  class             Class     @relation(fields: [classId], references: [classId], onDelete: Cascade)
+
+  @@index([classId])
+  @@index([studentRollNumber])
+  @@map("student_class_mappings")
+}
+
+// ── Teacher Class Mapping ──────────────────────────────────
+model TeacherClassMapping {
+  id          Int       @id @default(autoincrement())
+  teacherId   String
+  classId     String
+  subject     String?   // Subject taught in this class
+  isPrimary   Boolean   @default(false) // Is this the class teacher?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  teacher     Teacher   @relation(fields: [teacherId], references: [teacherId], onDelete: Cascade)
+  class       Class     @relation(fields: [classId], references: [classId], onDelete: Cascade)
+
+  @@unique([teacherId, classId])
+  @@index([teacherId])
+  @@index([classId])
+  @@map("teacher_class_mappings")
+}
+
+// ── Student Teacher Mapping ──────────────────────────────────
+model StudentTeacherMapping {
+  id                Int       @id @default(autoincrement())
+  studentRollNumber String
+  teacherId         String
+  subject           String?   // Subject taught to this student
+  remarks           String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  student           Student   @relation(fields: [studentRollNumber], references: [rollNumber], onDelete: Cascade)
+  teacher           Teacher   @relation(fields: [teacherId], references: [teacherId], onDelete: Cascade)
+
+  @@unique([studentRollNumber, teacherId, subject])
+  @@index([studentRollNumber])
+  @@index([teacherId])
+  @@map("student_teacher_mappings")
+}

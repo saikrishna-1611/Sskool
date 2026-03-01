@@ -1,0 +1,40 @@
+version: '3.9'
+
+services:
+  # ─────────────────────────
+  # PostgreSQL Database
+  # ─────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: sskool_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: sskool
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # ─────────────────────────
+  # NestJS Backend API
+  # ─────────────────────────
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sskool_api
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql://postgres:1234@postgres:5432/sskool?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change_this_in_production}
+      JWT_EXPIRY: 7d
+      PORT: 3000
+    ports:
+      - '3000:3000'
+
+volumes:
+  postgres_data:
